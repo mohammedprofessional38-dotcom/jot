@@ -1,7 +1,7 @@
 /* Offline support: the app's files are saved on the phone the first time it opens.
    Each launch uses the saved copy straight away and quietly fetches any update for next time.
    Change VERSION whenever the app's files change. */
-const VERSION = "jot-16";
+const VERSION = "jot-17";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

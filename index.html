@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-csy/6bBP0TKLKkkj6i4CTsvwmguiKm+KolxRj2oLJcs=' 'sha256-ZitokClDxa2Iz97M76z1xeu4u9hJwkwpsni3xLh2nMY=' 'sha256-qbw89/tAbUap7x3tNIbr/4oafxHndR+8ITkHHIimAyU=' 'sha256-GGQb7BAp92DgBPYsCR2hEZjPTxtbtAKO5Nq1D6DWHv0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jot</title>
 <meta name="description" content="Quick notes, lists and characters, saved on your phone.">
@@ -14,7 +14,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Jot">
 <meta name="theme-color" content="#161513">
-<script>/* theme before first paint: Jot (default), Jot Noir or Jot Ivory, saved per device */
+<script>/* Jot never runs inside another site's page (stops a site hiding Jot in a frame and tricking clicks) */
+if (window.top !== window.self) document.documentElement.style.display = "none";
+/* theme before first paint: Jot (default), Jot Noir or Jot Ivory, saved per device */
 try { var t = localStorage.getItem("jot:theme");
   if (t === "noir" || t === "ivory") {
     document.documentElement.dataset.theme = t;
