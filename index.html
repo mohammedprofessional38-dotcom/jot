@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-csy/6bBP0TKLKkkj6i4CTsvwmguiKm+KolxRj2oLJcs=' 'sha256-ZitokClDxa2Iz97M76z1xeu4u9hJwkwpsni3xLh2nMY=' 'sha256-3l9uCNqQfcJxr1O9WdyhgfGAiZx3vcua3hp0yglavY8=' 'sha256-EQ1QHK1oHO37vozFb9thj3DLydyPZ89B08GA37tcwMM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-csy/6bBP0TKLKkkj6i4CTsvwmguiKm+KolxRj2oLJcs=' 'sha256-ZitokClDxa2Iz97M76z1xeu4u9hJwkwpsni3xLh2nMY=' 'sha256-0MkgbxoS0ZKE14/VHH2JjIL7kizyn86ePGksT20ctnY=' 'sha256-KGWGPU/+R6TDhe5W0yRMqHQYVLbBTtlTkHXESnOopd0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jot</title>
 <meta name="description" content="Quick notes, lists and characters, saved on your phone.">
@@ -718,7 +718,7 @@ function keepCaret(ta, sc) {
   let viewBottom = Math.min(box.bottom, vv ? vv.offsetTop + vv.height : innerHeight);
   const bar = sc.id === "list" && $("#bar");            // on home the floating bar covers the bottom
   if (bar && bar.offsetParent) viewBottom = Math.min(viewBottom, bar.getBoundingClientRect().top);
-  viewBottom -= 24;                                     // a little room above the keyboard
+  viewBottom -= Math.max(24, lh * 2);                   // two lines of room above the keyboard and its bar
   const lineTop = r.top + top, lineBottom = lineTop + lh;
   if (lineBottom > viewBottom) sc.scrollTop += lineBottom - viewBottom;
   else if (lineTop < viewTop + 8) sc.scrollTop -= viewTop + 8 - lineTop;
