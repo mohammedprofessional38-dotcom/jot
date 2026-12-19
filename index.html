@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-csy/6bBP0TKLKkkj6i4CTsvwmguiKm+KolxRj2oLJcs=' 'sha256-ZitokClDxa2Iz97M76z1xeu4u9hJwkwpsni3xLh2nMY=' 'sha256-qbw89/tAbUap7x3tNIbr/4oafxHndR+8ITkHHIimAyU=' 'sha256-GGQb7BAp92DgBPYsCR2hEZjPTxtbtAKO5Nq1D6DWHv0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-csy/6bBP0TKLKkkj6i4CTsvwmguiKm+KolxRj2oLJcs=' 'sha256-ZitokClDxa2Iz97M76z1xeu4u9hJwkwpsni3xLh2nMY=' 'sha256-3l9uCNqQfcJxr1O9WdyhgfGAiZx3vcua3hp0yglavY8=' 'sha256-EQ1QHK1oHO37vozFb9thj3DLydyPZ89B08GA37tcwMM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jot</title>
 <meta name="description" content="Quick notes, lists and characters, saved on your phone.">
@@ -687,7 +687,47 @@ const RIBBON = `<svg viewBox="0 0 10 18" aria-hidden="true"><path d="M0 0h10v18l
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const grow = el => { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; };
+/* Grow a box to fit its text. Measuring briefly shrinks it, which made the page around it jump up on iPhone and
+   left the line being typed hidden, so the page's scroll is held still while measuring, then the caret is kept in
+   view above the keyboard. */
+const grow = el => {
+  const sc = el.closest(".ebody, .wscroll, #list"), top = sc ? sc.scrollTop : 0;
+  el.style.height = "auto"; el.style.height = el.scrollHeight + "px";
+  if (sc && sc.scrollTop !== top) sc.scrollTop = top;
+  if (sc && document.activeElement === el) keepCaret(el, sc);
+};
+let mirror;
+function caretY(ta) {                                   // where the caret's line sits, measured on a hidden copy
+  const cs = getComputedStyle(ta);
+  if (!mirror) { mirror = document.createElement("div"); mirror.setAttribute("aria-hidden", "true"); document.body.append(mirror); }
+  mirror.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;left:-9999px;top:0;height:0;overflow:hidden;contain:strict;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal";
+  for (const k of ["font", "letterSpacing", "lineHeight", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
+    "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "boxSizing", "textIndent", "tabSize"]) mirror.style[k] = cs[k];
+  mirror.style.width = ta.offsetWidth + "px";
+  mirror.textContent = ta.value.slice(0, ta.selectionEnd);
+  const mark = document.createElement("span"); mark.textContent = "\u200b"; mirror.append(mark);
+  const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5, top = mark.offsetTop;
+  mirror.textContent = "";                              // never leave a copy of the writing lying around
+  return {top, lh};
+}
+function keepCaret(ta, sc) {
+  if (ta.tagName !== "TEXTAREA" || ta.selectionStart !== ta.selectionEnd || ta.closest(".bar")) return;   // the capture bar stays put
+  const {top, lh} = caretY(ta), r = ta.getBoundingClientRect(), box = sc.getBoundingClientRect();
+  const vv = window.visualViewport;
+  const viewTop = Math.max(box.top, vv ? vv.offsetTop : 0);
+  let viewBottom = Math.min(box.bottom, vv ? vv.offsetTop + vv.height : innerHeight);
+  const bar = sc.id === "list" && $("#bar");            // on home the floating bar covers the bottom
+  if (bar && bar.offsetParent) viewBottom = Math.min(viewBottom, bar.getBoundingClientRect().top);
+  viewBottom -= 24;                                     // a little room above the keyboard
+  const lineTop = r.top + top, lineBottom = lineTop + lh;
+  if (lineBottom > viewBottom) sc.scrollTop += lineBottom - viewBottom;
+  else if (lineTop < viewTop + 8) sc.scrollTop -= viewTop + 8 - lineTop;
+}
+/* When the keyboard opens or changes size, bring the line being typed back into view */
+window.visualViewport?.addEventListener("resize", () => {
+  const el = document.activeElement;
+  if (el?.tagName === "TEXTAREA") { const sc = el.closest(".ebody, .wscroll"); if (sc) setTimeout(() => keepCaret(el, sc), 60); }
+});
 const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 
 /* Ember first: the colour the owner loves in Who's Budgeting Pro */
