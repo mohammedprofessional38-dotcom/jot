@@ -75,6 +75,7 @@ textarea,input{font:inherit;font-size:16px;color:inherit;background:none;border:
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px;border-radius:8px}
+textarea:focus-visible{outline:none}   /* writing boxes: the caret shows where you are, no box around the words */
 .mono{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
 /* press feedback: on touch-down, instantly */
 .press{transition:transform .15s var(--ease),background-color .15s var(--ease)}
