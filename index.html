@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-csy/6bBP0TKLKkkj6i4CTsvwmguiKm+KolxRj2oLJcs=' 'sha256-ZitokClDxa2Iz97M76z1xeu4u9hJwkwpsni3xLh2nMY=' 'sha256-0MkgbxoS0ZKE14/VHH2JjIL7kizyn86ePGksT20ctnY=' 'sha256-KGWGPU/+R6TDhe5W0yRMqHQYVLbBTtlTkHXESnOopd0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-csy/6bBP0TKLKkkj6i4CTsvwmguiKm+KolxRj2oLJcs=' 'sha256-ZitokClDxa2Iz97M76z1xeu4u9hJwkwpsni3xLh2nMY=' 'sha256-zwCLo6i88DkL9ClOaJ//0m/cfXv3BVIkQlAle4FQ0z8=' 'sha256-d3exwd8SViUYu3S4LRJlMSX0dRTTUujm2sivSaUdaTc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jot</title>
 <meta name="description" content="Quick notes, lists and characters, saved on your phone.">
@@ -493,6 +493,7 @@ body.editing #editor{transform:none;visibility:visible;transition:transform .42s
 .xbtn svg{width:18px;height:18px;color:var(--accent-ink)}
 .xbtn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .xbtn.primary svg{color:#fff}
+.xfer.one{grid-template-columns:1fr}
 .xmsg{margin:4px 12px 16px;font-size:16px;color:var(--ink2);line-height:1.5}
 .xmsg b{color:var(--ink);font-weight:500}
 @media (hover:hover) and (pointer:fine){.xbtn:hover{background:var(--hover)}.xbtn.primary:hover{background:var(--accent-ink);border-color:var(--accent-ink)}}
@@ -677,6 +678,7 @@ const I = {
   down: svg('<path d="M12 5v14M6 13l6 6 6-6"/>'),
   link: svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
   again: svg('<path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 0 1 0 10h-3"/>'),
+  install: svg('<path d="M12 4v10"/><path d="M8 10l4 4 4-4"/><path d="M5 18h14"/>'),
   share: svg('<path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M6 12v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6"/>'),
   expand: svg('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
   shrink: svg('<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>'),
@@ -2013,7 +2015,8 @@ function homeRows(focusKey) {
     <p class="quiet hs">Move your writing between devices: make a transfer file on one, then add it on the other.
       Everything is combined, nothing is doubled, and the newest edit wins.</p>
     <div class="xfer"><button class="xbtn press" data-xsend>${I.share}Make transfer file</button>
-      <label class="xbtn press">${I.inbox}Add transfer file<input type="file" id="xFile" accept=".json,application/json" hidden></label></div>`;
+      <label class="xbtn press">${I.inbox}Add transfer file<input type="file" id="xFile" accept=".json,application/json" hidden></label></div>` +
+    installHTML();
   if (focusKey) $(`.hrow[data-k="${focusKey}"] .grip`).focus();
 }
 function moveSection(from, to) {      // positions within the right-hand column
@@ -2127,6 +2130,31 @@ async function addTransfer(f) {
   };
 }
 $("#sheetRows").addEventListener("click", e => { if (e.target.closest("[data-xsend]")) makeTransfer(); });
+
+/* Installing Jot as an app: the browser puts it in the Start menu (and on the desktop if you say yes), it opens in
+   its own window, and every launch loads the newest version from the website (see sw.js). */
+let installPrompt = null;
+const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const onIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; });
+addEventListener("appinstalled", () => { installPrompt = null; toast("Jot is installed. Open it from the Start menu or your desktop"); });
+function installHTML() {
+  if (installed() || window.AndroidApp) return "";
+  if (installPrompt) return `<p class="shead">Jot as an app</p>
+    <p class="quiet hs">Install Jot so it opens in its own window from your Start menu or desktop, always on the newest version.</p>
+    <div class="xfer one"><button class="xbtn primary press" data-install>${I.install}Install Jot</button></div>`;
+  if (onIOS) return `<p class="shead">Jot as an app</p>
+    <p class="quiet hs">In Safari, tap Share, then Add to Home Screen. Jot then opens like an app and keeps itself up to date.</p>`;
+  return "";
+}
+$("#sheetRows").addEventListener("click", async e => {
+  if (!e.target.closest("[data-install]") || !installPrompt) return;
+  const p = installPrompt; installPrompt = null;
+  await p.prompt();
+  const {outcome} = await p.userChoice;
+  if (outcome !== "accepted") installPrompt = p;   // they can try again later
+  homeRows();
+});
 $("#sheetRows").addEventListener("change", e => {
   if (e.target.id !== "xFile") return;
   const f = e.target.files[0]; e.target.value = ""; if (f) addTransfer(f);
@@ -2268,7 +2296,7 @@ renderList();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) renderList(); });
 
 /* offline support; skipped on this PC's local server so changes show straight away */
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js", {updateViaCache: "none"});
 navigator.storage?.persist?.().catch(() => {});    // "please don't clear Jot's notes to make room"
 androidBars();
 </script>

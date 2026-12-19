@@ -1,5 +1,5 @@
 ' Opens Jot in its own window, with no browser bars.
-' Starts the small local server first if it isn't running, then opens Brave in app mode (Edge if Brave is missing).
+' Starts the small local server first if it isn't running, then opens Jot in the default browser's app window.
 Option Explicit
 Dim sh, fs, here, url, browser, i
 Set sh = CreateObject("WScript.Shell")
@@ -25,7 +25,26 @@ If Not Up() Then
   Next
 End If
 
-browser = sh.ExpandEnvironmentStrings("%ProgramFiles%") & "\BraveSoftware\Brave-Browser\Application\brave.exe"
-If Not fs.FileExists(browser) Then browser = sh.ExpandEnvironmentStrings("%LOCALAPPDATA%") & "\BraveSoftware\Brave-Browser\Application\brave.exe"
-If Not fs.FileExists(browser) Then browser = sh.ExpandEnvironmentStrings("%ProgramFiles(x86)%") & "\Microsoft\Edge\Application\msedge.exe"
-sh.Run """" & browser & """ --app=" & url & " --window-size=1280,860", 1, False
+' Open in the default browser's own app window (no bars). Brave, Chrome, Edge and Vivaldi can do that;
+' any other default browser (Firefox, for example) just opens Jot normally.
+Function DefaultBrowser()
+  On Error Resume Next
+  Dim prog, cmd
+  prog = sh.RegRead("HKCU\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice\ProgId")
+  cmd = sh.RegRead("HKCR\" & prog & "\shell\open\command\")
+  If Left(cmd, 1) = """" Then
+    DefaultBrowser = Mid(cmd, 2, InStr(2, cmd, """") - 2)
+  ElseIf cmd <> "" Then
+    DefaultBrowser = Split(cmd, " ")(0)
+  End If
+End Function
+
+browser = DefaultBrowser()
+Select Case LCase(fs.GetFileName(browser))
+  Case "brave.exe", "chrome.exe", "msedge.exe", "vivaldi.exe"
+    If fs.FileExists(browser) Then
+      sh.Run """" & browser & """ --app=" & url & " --window-size=1280,860", 1, False
+      WScript.Quit
+    End If
+End Select
+sh.Run url, 1, False
